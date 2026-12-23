@@ -1,0 +1,15 @@
+{
+  "titulo": "Encontrar vídeos Outliers no YouTube",
+  "descricao": "Acha vídeos recentes que estouraram em canais pequenos, no tema e no idioma que você pedir. Pede Claude Code ou Codex.",
+  "versao": "1.0",
+  "selos": [
+    "experimental"
+  ],
+  "versoes": [
+    {
+      "versao": "1.0",
+      "data": "2026-11-25",
+      "mudanca": "Primeira versão na Biblioteca."
+    }
+  ]
+}

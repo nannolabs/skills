@@ -1,0 +1,15 @@
+{
+  "titulo": "Processo de edição",
+  "descricao": "Conduz a edição do começo ao fim, uma etapa por vez, com a sua aprovação em cada uma. Pede Claude Code ou Codex.",
+  "versao": "1.0",
+  "selos": [
+    "recomendada"
+  ],
+  "versoes": [
+    {
+      "versao": "1.0",
+      "data": "2026-11-28",
+      "mudanca": "Primeira versão na Biblioteca."
+    }
+  ]
+}

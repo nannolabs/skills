@@ -1,0 +1,15 @@
+{
+  "titulo": "Edição de voz",
+  "descricao": "Limpa a gravação da sua voz: escolhe o melhor take, corta erros e silêncios e acerta o som. Pede Claude Code ou Codex.",
+  "versao": "1.0",
+  "selos": [
+    "recomendada"
+  ],
+  "versoes": [
+    {
+      "versao": "1.0",
+      "data": "2026-11-28",
+      "mudanca": "Primeira versão na Biblioteca."
+    }
+  ]
+}

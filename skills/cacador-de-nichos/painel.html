@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caçador de Nichos ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
+<style>
+/* Template padrão do painel local: lê /api (painel.mjs, nesta pasta) a cada 3 s.
+   Abas: "Todos" e uma por tema da rodada (modo explorar). */
+:root {
+  --bg: #f6f6f6; --surface: #ffffff; --line: #e4e4e4; --fg: #121212; --muted: #6a6a6a;
+  --accent: #1a8f47; --accent-soft: #e3f5e9;
+  --ok: #1a8f47; --ok-soft: #e3f5e9; --warn: #a3650a; --warn-soft: #fbf0dd; --off: #6a6a6a; --off-soft: #efefef;
+  --c-views: #1a8f47; --c-med: #2f6fd1; --c-idade: #b0620a; --c-canal: #7a4fc4;
+  /* Tudo que se clica usa estes: mais claro que o resto, com borda e sombra leve. */
+  --int: #ece7fd; --int-hover: #ddd4fb; --int-line: #cfc3f7; --int-fg: #3a2585; --int-sombra: none;
+  --sel: #121212; --sel-fg: #ffffff; --sel-ok: #4ee08a; --sel-warn: #f5b04a; --sel-med: #7fb2f7;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121212; --surface: #181818; --line: #2a2a2a; --fg: #ffffff; --muted: #b3b3b3;
+  --accent: #1ed760; --accent-soft: #1d3326; --ok: #1ed760; --ok-soft: #1d3326; --warn: #f59b23; --warn-soft: #3a2a12; --off: #a7a7a7; --off-soft: #242424;
+  --c-views: #1ed760; --c-med: #509bf5; --c-idade: #f59b23; --c-canal: #b49bf5;
+  --int: #2b2545; --int-hover: #3a3260; --int-line: #463c74; --int-fg: #e4dcff; --int-sombra: none;
+  --sel: #ffffff; --sel-fg: #000000; --sel-ok: #12813f; --sel-warn: #a3650a; --sel-med: #2f6fd1;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121212; --surface: #181818; --line: #2a2a2a; --fg: #ffffff; --muted: #b3b3b3;
+  --accent: #1ed760; --accent-soft: #1d3326; --ok: #1ed760; --ok-soft: #1d3326; --warn: #f59b23; --warn-soft: #3a2a12; --off: #a7a7a7; --off-soft: #242424;
+  --c-views: #1ed760; --c-med: #509bf5; --c-idade: #f59b23; --c-canal: #b49bf5;
+  --int: #2b2545; --int-hover: #3a3260; --int-line: #463c74; --int-fg: #e4dcff; --int-sombra: none;
+  --sel: #ffffff; --sel-fg: #000000; --sel-ok: #12813f; --sel-warn: #a3650a; --sel-med: #2f6fd1;
+  color-scheme: dark }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+/* Padrão do interativo: fundo --int, borda --int-line, hover --int-hover, cursor de mão. Informação fica em --surface, sem hover. */
+.int { background: var(--int); border: 1px solid var(--int-line); box-shadow: var(--int-sombra); cursor: pointer; color: var(--int-fg); transition: background .15s, border-color .15s; }
+.int:hover { background: var(--int-hover); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+label.sel { display: grid; gap: 4px; font-size: .875rem; color: var(--muted); }
+select { font: inherit; color: var(--int-fg); background: var(--int); border: 1px solid var(--int-line); box-shadow: var(--int-sombra); cursor: pointer; border-radius: 8px; padding: 6px 10px; max-width: 100%; }
+select:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.estado { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+.estado-topo { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.titulo { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.p-buscando { color: var(--accent); background: var(--accent-soft); }
+.p-buscando::before { animation: pulsa 1.2s ease-in-out infinite; }
+.p-terminou, .p-outlier { color: var(--ok); background: var(--ok-soft); }
+.p-parou, .p-quase { color: var(--warn); background: var(--warn-soft); }
+.p-anda { color: var(--c-med); background: var(--off-soft); }
+.p-descartado, .p-esperando { color: var(--off); background: var(--off-soft); }
+@keyframes pulsa { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .p-buscando::before { animation: none; } .novo { animation: none !important; } }
+.agora { font-size: .9rem; color: var(--muted); }
+.agora b { color: var(--fg); font-weight: 500; }
+.barra { height: 6px; background: var(--off-soft); border-radius: 999px; overflow: hidden; }
+.barra > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--font-mono); font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { font-family: var(--font-mono); font-size: .85rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+.chips span.atual { border-color: var(--accent); color: var(--accent); }
+.abas { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+.abas button { font: inherit; font-size: .95rem; background: var(--int); border: 1px solid var(--int-line); border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: var(--muted); padding: 8px 12px; cursor: pointer; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; }
+.abas button:hover { background: var(--int-hover); }
+.abas button { color: var(--int-fg); border-radius: 999px; border-bottom: 1px solid var(--int-line); }
+.abas { border-bottom: 0; gap: 8px; }
+.abas button[aria-selected="true"] { background: var(--sel); color: var(--sel-fg); border-color: var(--sel); font-weight: 600; }
+.abas .n { font-family: var(--font-mono); font-size: .85rem; padding: 0 6px; border-radius: 999px; background: var(--off-soft); color: var(--muted); }
+.abas .n.tem { background: var(--ok-soft); color: var(--ok); }
+.abas .vivo::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulsa 1.2s ease-in-out infinite; }
+.contas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.conta { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.conta b { display: block; font-family: var(--font-display); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.conta span { font-size: .875rem; color: var(--muted); }
+.conta.c-out b { color: var(--ok); }
+.conta.c-quase b { color: var(--warn); }
+.conta.c-anda b { color: var(--c-med); }
+h2 { font-family: var(--font-display); font-size: 1.1rem; margin: 0 0 8px; }
+.tabela { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+td.vezes { font-weight: 600; }
+tr.r-outlier td.vezes { color: var(--ok); }
+tr.r-quase td.vezes { color: var(--warn); }
+td.motivo { color: var(--muted); font-size: .9rem; min-width: 180px; }
+.confere { display: block; font-size: .85rem; color: var(--warn); font-weight: 500; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; transition: background .2s; }
+.card.r-descartado { opacity: .72; }
+.thumb { position: relative; aspect-ratio: 16 / 9; background: var(--off-soft); display: block; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .sem { position: absolute; inset: 0; display: grid; place-items: center; font-size: .85rem; color: var(--muted); }
+.thumb .pill { position: absolute; top: 8px; left: 8px; }
+.thumb .x { position: absolute; right: 8px; bottom: 8px; font-family: var(--font-mono); font-size: .875rem; font-weight: 600; padding: 1px 7px; border-radius: 4px; background: rgba(0,0,0,.78); color: #fff; }
+.card.r-outlier .thumb .x { background: var(--ok); color: #000; }
+.corpo { padding: 10px 12px 12px; display: grid; gap: 4px; min-width: 0; }
+.corpo .vid { font-weight: 600; font-size: .95rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.corpo .vid a { color: var(--fg); }
+.corpo .can { font-size: .875rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.corpo .can a { color: var(--muted); }
+.corpo .nums { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-family: var(--font-mono); font-size: .8rem; font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 4px; background: var(--off-soft); white-space: nowrap; }
+.chip i { font-style: normal; color: var(--muted); margin-right: 3px; }
+.chip.views b { color: var(--c-views); } .chip.med b { color: var(--c-med); } .chip.idade b { color: var(--c-idade); } .chip.canal b { color: var(--c-canal); }
+.chip b { font-weight: 600; }
+.ext::after { content: " ↗"; font-size: .85em; }
+.corpo .vid a:hover, .corpo .can a:hover { text-decoration: underline; color: var(--accent); }
+.abrir { margin-top: 4px; justify-self: start; font-size: .875rem; font-weight: 600; color: var(--int-fg); background: var(--int); border: 1px solid var(--int-line); border-radius: 999px; padding: 5px 14px; }
+.abrir:hover { background: var(--int-hover); text-decoration: none; }
+.salvo { font-size: .875rem; color: var(--muted); }
+.salvo a { font-weight: 600; }
+.corpo .mot { font-size: .9rem; font-weight: 600; line-height: 1.45; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.corpo .tema-tag { font-family: var(--font-mono); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.vazio { padding: 16px; color: var(--muted); font-size: .9rem; }
+.filtro { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.filtro button { font: inherit; font-size: .875rem; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.filtro button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.novo { animation: chega 1.6s ease-out; }
+@keyframes chega { from { background: var(--accent-soft); } }
+.aviso { font-size: .9rem; color: var(--warn); }
+.agentes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.agente { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 2px; min-width: 0; }
+.agente .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.agente .papel { font-weight: 600; font-size: .9rem; }
+.agente .papel small { font-family: var(--font-mono); font-weight: 400; color: var(--muted); margin-left: 4px; }
+.agente .passo { font-size: .875rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agente .pg { font-family: var(--font-mono); font-size: .8rem; color: var(--muted); }
+.p-trabalhando { color: var(--accent); background: var(--accent-soft); }
+.p-trabalhando::before { animation: pulsa 1.2s ease-in-out infinite; }
+.p-fila { color: var(--c-med); background: var(--off-soft); }
+.card.r-fila { border-style: dashed; }
+.origem { font-family: var(--font-mono); font-size: .8rem; color: var(--muted); margin-left: 6px; text-transform: none; letter-spacing: 0; }
+.crit { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); }
+.visao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.visao-topo h2 { margin: 0; }
+.visao { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); }
+.visao button { font: inherit; font-size: .9rem; font-weight: 600; border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.visao button[aria-selected="true"] { background: var(--accent); color: #000; }
+.visao button span { font-family: var(--font-mono); font-weight: 400; font-size: .85rem; margin-left: 6px; opacity: .8; }
+.ordem { font-size: .875rem; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.ordem select { font: inherit; font-size: .875rem; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.canal-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.canal-topo .nome { font-weight: 700; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.canal-topo .nome a { color: var(--fg); }
+.mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.mini a, .mini div { position: relative; aspect-ratio: 16 / 9; background: var(--off-soft); border-radius: 4px; overflow: hidden; display: block; }
+.mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mini a { outline: 1px solid var(--int-line); }
+.mini a:hover, .thumb:hover { filter: brightness(1.12); }
+.mini a:hover { outline: 2px solid var(--fg); }
+.mini b { position: absolute; left: 3px; bottom: 3px; font-family: var(--font-mono); font-size: .75rem; font-weight: 600; padding: 0 4px; border-radius: 3px; background: rgba(0,0,0,.78); color: #fff; }
+.mini .top b { background: var(--ok); color: #000; }
+.card.canal .corpo { gap: 6px; }
+.card.canal .faixa { height: 4px; background: var(--line); }
+.card.canal.r-outlier .faixa { background: var(--ok); } .card.canal.r-quase .faixa { background: var(--warn); } .card.canal.r-anda .faixa { background: var(--c-med); }
+.card.v-salto .thumb .x { background: var(--ok); color: #000; }
+.dur { position: absolute; right: 8px; top: 8px; font-family: var(--font-mono); font-size: .8rem; padding: 0 5px; border-radius: 3px; background: rgba(0,0,0,.78); color: #fff; }
+/* Bastidores: buscas, critérios e agentes ficam recolhidos. */
+.bastidor { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.bastidor > summary { cursor: pointer; margin: 8px; border-radius: 8px; background: var(--int); border: 1px solid var(--int-line); color: var(--int-fg); padding: 8px 14px; font-size: .9rem; color: var(--muted); list-style: none; display: flex; gap: 8px; align-items: center; }
+.bastidor > summary::-webkit-details-marker { display: none; }
+.bastidor > summary::before { content: "▸"; transition: transform .2s; }
+.bastidor > summary:hover { background: var(--int-hover); }
+.bastidor[open] > summary::before { transform: rotate(90deg); }
+.bastidor > div { padding: 4px 16px 14px; display: grid; gap: 12px; }
+.rot-sec { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
+/* Comandos: 1) ver por (abas grandes) 2) mostrar (blocos com número, um é o filtro) 3) ordenar. */
+.vista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vista button { font: inherit; background: var(--int); border: 1px solid var(--int-line); box-shadow: var(--int-sombra); border-radius: 10px; color: var(--muted); padding: 10px 14px 12px; cursor: pointer; text-align: left; display: grid; gap: 2px; }
+.vista button b { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; display: flex; gap: 10px; align-items: baseline; }
+.vista button b span { font-family: var(--font-mono); font-size: .875rem; font-weight: 400; color: var(--muted); }
+.vista button small { font-size: .875rem; }
+.vista button { color: var(--int-fg); }
+.vista button b span, .vista button small { color: inherit; opacity: .8; }
+.vista button:hover { background: var(--int-hover); }
+.vista button[aria-selected="true"] { color: var(--sel-fg); border-color: var(--sel); background: var(--sel); }
+.ctl { display: grid; gap: 10px; padding: 14px 0 4px; }
+.ctl-linha { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.rot { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.mostra { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.mostra button { font: inherit; text-align: left; cursor: pointer; background: var(--int); border: 1px solid var(--int-line); box-shadow: var(--int-sombra); border-radius: 10px; padding: 8px 12px; display: grid; gap: 0; color: var(--fg); position: relative; }
+.mostra button b { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.mostra button span { font-size: .875rem; font-weight: 600; }
+.mostra button small { font-size: .8rem; color: var(--muted); line-height: 1.3; }
+.mostra button:hover { background: var(--int-hover); }
+.mostra button { color: var(--int-fg); }
+.mostra button small { color: inherit; opacity: .75; }
+.mostra button[aria-pressed="true"] { border-color: var(--sel); background: var(--sel); color: var(--sel-fg); }
+.mostra button[aria-pressed="true"].f-outlier b { color: var(--sel-ok); } .mostra button[aria-pressed="true"].f-quase b { color: var(--sel-warn); } .mostra button[aria-pressed="true"].f-anda b { color: var(--sel-med); }
+.mostra button[aria-pressed="true"].f-descartado b, .mostra button[aria-pressed="true"].f-fila b, .mostra button[aria-pressed="true"].f-todos b { color: var(--sel-fg); }
+.mostra button[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; right: 10px; color: var(--sel-fg); font-weight: 700; font-size: .875rem; }
+.mostra button.f-outlier b { color: var(--ok); } .mostra button.f-quase b { color: var(--warn); } .mostra button.f-anda b { color: var(--c-med); }
+.mostra button.f-descartado b, .mostra button.f-fila b { color: var(--muted); }
+.extra { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.troca { display: inline-flex; gap: 8px; align-items: center; font-size: .9rem; cursor: pointer; background: var(--int); border: 1px solid var(--int-line); box-shadow: var(--int-sombra); border-radius: 8px; padding: 5px 12px; }
+.troca:hover { background: var(--int-hover); }
+.troca { color: var(--int-fg); border-radius: 999px; }
+.troca:has(input:checked) { border-color: var(--sel); background: var(--sel); color: var(--sel-fg); }
+.troca input { accent-color: var(--accent); width: 16px; height: 16px; }
+.ordem { font-size: .9rem; }
+.ordem select { font-size: .9rem; padding: 4px 8px; border-radius: 8px; }
+/* Perfil do canal: assunto, formato, idioma, facilidade. */
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: .85rem; font-weight: 500; padding: 1px 8px; border-radius: 6px; background: var(--off-soft); color: var(--fg); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tag.assunto { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tag.idioma { font-family: var(--font-mono); text-transform: uppercase; font-size: .8rem; letter-spacing: .04em; }
+.tag.m-facil { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.tag.m-media { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.tag.m-dificil { background: var(--off-soft); color: var(--off); font-weight: 600; }
+.card.r-outlier .mot { color: var(--ok); } .card.r-quase .mot { color: var(--warn); } .card.r-anda .mot { color: var(--c-med); } .card.r-descartado .mot, .card.r-fila .mot { color: var(--muted); font-weight: 500; }
+.porque { font-family: var(--font-body); font-size: .9rem; line-height: 1.5; color: var(--fg); background: var(--off-soft); border-radius: 8px; padding: 8px 10px; }
+.porque::before { content: "Para modelar: "; font-weight: 600; }
+.destaque { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.destaque .x2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; color: var(--ok); font-variant-numeric: tabular-nums; }
+.card.r-quase .destaque .x2 { color: var(--warn); } .card.r-anda .destaque .x2, .card.r-descartado .destaque .x2 { color: var(--fg); }
+.destaque .v2 { font-family: var(--font-mono); font-size: .875rem; color: var(--muted); }
+.stats { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); padding-top: 6px; }
+.stats b { color: var(--fg); font-weight: 600; }
+@media (max-width: 640px) { h1 { font-size: 1.5rem; } .mostra { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">YouTube · canais pequenos e novos</div>
+      <h1>Caçador de Nichos ao vivo</h1>
+    </div>
+    <label class="sel" for="rodada">Rodada
+      <select id="rodada"><option value="">Esperando a primeira rodada</option></select>
+    </label>
+  </header>
+
+  <section class="estado" aria-live="polite">
+    <div class="estado-topo">
+      <span class="titulo" id="titulo">Nenhuma rodada ainda</span>
+      <span class="pill p-esperando" id="status">parada</span>
+    </div>
+    <div class="agora" id="agora">Rode <b>/cacador-de-nichos</b> no Claude Code: os canais aparecem aqui conforme o agente lê cada um.</div>
+    <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+    <div class="meta"><span id="paginas">0 páginas</span><span id="atualizado"></span></div>
+    <div class="salvo" id="salvo" hidden></div>
+    <div class="aviso" id="aviso" hidden></div>
+  </section>
+
+  <details class="bastidor">
+    <summary id="bastidor-rot">Buscas, critérios e agentes</summary>
+    <div>
+      <div><div class="rot-sec">Buscas feitas</div><div class="chips" id="buscas"></div></div>
+      <div class="crit" id="crit"></div>
+      <section class="agentes" id="agentes" aria-label="Agentes da rodada" hidden></section>
+    </div>
+  </details>
+
+  <nav class="abas" id="abas" role="tablist" aria-label="Temas da rodada"></nav>
+
+  <section>
+    <div class="vista" id="visao" role="tablist" aria-label="Ver por">
+      <button type="button" role="tab" data-v="canais" aria-selected="true"><b>Canais <span id="nv-canais">0</span></b><small>um cartão por canal, com o perfil e o melhor vídeo</small></button>
+      <button type="button" role="tab" data-v="videos" aria-selected="false"><b>Vídeos <span id="nv-videos">0</span></b><small>todos os vídeos lidos, com o salto de cada um</small></button>
+    </div>
+    <div class="ctl">
+      <div class="rot" id="rot-mostra">Mostrar</div>
+      <div class="mostra" id="filtro" role="group" aria-labelledby="rot-mostra"></div>
+      <div class="ctl-linha">
+        <div class="extra">
+          <label class="troca"><input type="checkbox" id="so-facil"> Só fáceis de modelar</label>
+        </div>
+        <label class="ordem"><span class="rot">Ordenar por</span> <select id="ordem"></select></label>
+      </div>
+    </div>
+    <div class="grade" id="linhas"></div>
+    <div class="vazio" id="vazio">Nenhum canal lido ainda. Zero outliers também é resultado: só entra vídeo que passa em todos os critérios.</div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const num = (v) => (typeof v === 'number' && isFinite(v) ? fmt.format(v) : (v == null || v === '' ? '—' : String(v)));
+const RES = ['outlier', 'quase', 'anda', 'descartado'];
+const ST = ['buscando', 'terminou', 'parou', 'esperando'];
+const PAPEL = { amplo: 'Batedor', fundo: 'Aprofundador', canal: 'Verificador' };
+const ORIGEM = { amplo: 'busca ampla', fundo: 'busca funda' };
+const handleDe = (u) => { const m = /youtube\.com\/@([^/?#]+)/i.exec(String(u || '')); return m ? decodeURIComponent(m[1]).toLowerCase() : ''; };
+const seguro = (u) => (typeof u === 'string' && /^https:\/\/(www\.)?youtube\.com\//.test(u) ? u : null);
+function el(tag, cls, texto) { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; }
+function link(texto, url) {
+  const u = seguro(url);
+  if (!u) return el('span', null, texto);
+  const a = el('a', 'ext', texto); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = 'Abre no YouTube em nova aba'; return a;
+}
+function haQuanto(iso) {
+  const t = Date.parse(iso); if (isNaN(t)) return '';
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return `atualizado há ${s} s`;
+  if (s < 3600) return `atualizado há ${Math.round(s / 60)} min`;
+  return `atualizado em ${new Date(t).toLocaleString('pt-BR')}`;
+}
+const UNID = { s: ['segundo', 'segundos'], m: ['minuto', 'minutos'], h: ['hora', 'horas'], d: ['dia', 'dias'], w: ['semana', 'semanas'], mo: ['mês', 'meses'], y: ['ano', 'anos'] };
+// "2w ago", "2 weeks ago", "1 month ago" -> "há 2 semanas". O que não reconhecer fica como veio.
+function ptIdade(t) {
+  if (t == null) return '';
+  if (typeof t === 'number' || /^\d+$/.test(String(t))) { const n = +t; return n === 0 ? 'hoje' : `há ${n} ${n === 1 ? 'dia' : 'dias'}`; }
+  const m = /(\d+)\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?|mo|[smhdwy])\b/i.exec(String(t));
+  if (!m) return String(t);
+  const n = +m[1], u = m[2].toLowerCase();
+  const k = u.startsWith('mo') ? 'mo' : u.startsWith('mi') ? 'm' : u[0];
+  const nome = UNID[k]; if (!nome) return String(t);
+  return `há ${n} ${n === 1 ? nome[0] : nome[1]}`;
+}
+function idDoVideo(u) {
+  const m = /[?&]v=([A-Za-z0-9_-]{11})/.exec(seguro(u) || '');
+  return m ? m[1] : null;
+}
+function mediana(l) {
+  if (!l.length) return null;
+  const s = [...l].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+}
+// Confere a conta do agente com os vídeos que ele mesmo salvou (Haiku às vezes erra a mediana).
+function confere(c) {
+  if (!Array.isArray(c.videos) || typeof c.views !== 'number' || typeof c.vezes !== 'number') return null;
+  let tirou = false;
+  const outros = c.videos.filter((v) => {
+    if (!tirou && (v.views === c.views || (c.titulo && v.titulo === c.titulo))) { tirou = true; return false; }
+    return true;
+  }).map((v) => v.views).filter((v) => typeof v === 'number');
+  const med = mediana(outros);
+  if (!med) return null;
+  const vz = +(c.views / med).toFixed(1);
+  return Math.abs(vz - c.vezes) / Math.max(c.vezes, 1) > 0.15 ? `conferência: ${num(vz)}× (mediana ${num(med)})` : null;
+}
+
+// ?rodada=<id> no endereço abre direto nessa rodada (é o link que a skill manda).
+let ultima = '', rodadas = [], atual = (() => { try { return new URLSearchParams(location.search).get('rodada') || ''; } catch { return ''; } })(), dados = null, aba = '', filtro = '', vistos = null;
+const lembra = (k, v) => { try { if (v === undefined) return localStorage.getItem('nf-' + k); localStorage.setItem('nf-' + k, v); } catch { return null; } };
+let visao = lembra('visao') === 'videos' ? 'videos' : 'canais';
+let ordem = '';
+let soFacil = lembra('facil') === '1';
+// Cada filtro: [valor, nome, explicação (recebe os critérios)].
+const FILTROS = {
+  canais: [['', 'Todos', () => 'todos os canais'], ['outlier', 'Outliers', (c) => `um vídeo fez ${c.vezes || 10}× a mediana`], ['quase', 'Quase', () => 'faltou um critério'],
+    ['anda', 'Andam', () => 'novo e já performa'], ['descartado', 'Descartados', () => 'grande, velho ou fora'], ['fila', 'Não lidos', () => 'ficaram na fila']],
+  videos: [['', 'Todos', () => 'todos os vídeos lidos'], ['outlier', 'Outliers', (c) => `${c.vezes || 10}× a mediana ou mais`], ['recente', 'Recentes', (c) => `até ${c.dias || 30} dias`],
+    ['views', 'Muito vistos', (c) => `${num(c.views || 100000)}+ views`], ['novo', 'De canal novo', (c) => `canal até ${c.canalDias || 60} dias`]],
+};
+const ORDENS = {
+  canais: [['', 'resultado'], ['facil', 'mais fácil de modelar'], ['maior', 'maior vídeo'], ['mediana', 'mediana'], ['idade', 'canal mais novo'], ['inscritos', 'menos inscritos']],
+  videos: [['', 'salto (× mediana)'], ['views', 'views'], ['idade', 'mais recente']],
+};
+const FACIL = { 'fácil': 0, facil: 0, 'média': 1, media: 1, 'difícil': 2, dificil: 2 };
+const nivelFacil = (p) => FACIL[String(p?.facilidade || '').toLowerCase()];
+const classeFacil = (p) => ['m-facil', 'm-media', 'm-dificil'][nivelFacil(p)] || '';
+function montaControles() {
+  for (const b of $('visao').children) b.setAttribute('aria-selected', String(b.dataset.v === visao));
+  $('so-facil').checked = soFacil;
+  const o = $('ordem'); o.textContent = '';
+  ORDENS[visao].forEach(([v, r]) => o.append(new Option(r, v)));
+  o.value = ordem;
+}
+const diasDe = (t) => {
+  if (t == null || t === '') return null;
+  if (typeof t === 'number' || /^\d+$/.test(String(t))) return +t;
+  const pt = /(\d+)\s*(dias?|semanas?|m[eê]s(?:es)?|anos?)\b/i.exec(String(t)); // o coletor grava "30 dias"
+  if (pt) return +pt[1] * ({ d: 1, s: 7, m: 30, a: 365 }[pt[2][0].toLowerCase()]);
+  const m = /(\d+)\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?|mo|[smhdwy])\b/i.exec(String(t)); if (!m) return null;
+  const n = +m[1], u = m[2].toLowerCase(), k = u.startsWith('mo') ? 'mo' : u.startsWith('mi') ? 'm' : u[0];
+  return n * ({ s: 0, m: 0, h: 0, d: 1, w: 7, mo: 30, y: 365 }[k] ?? 0);
+};
+const durTxt = (d) => (typeof d === 'number' ? `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, '0')}` : (d || ''));
+function capa(linkVideo, cls) {
+  const id = idDoVideo(linkVideo);
+  const th = seguro(linkVideo) ? el('a', cls) : el('div', cls);
+  if (th.tagName === 'A') { th.href = seguro(linkVideo); th.target = '_blank'; th.rel = 'noopener'; th.title = 'Abre no YouTube em nova aba'; }
+  if (id) { const img = el('img'); img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`; img.alt = ''; img.loading = 'lazy'; th.append(img); }
+  return th;
+}
+
+function temasDa(r) { return Array.isArray(r?.temas) ? r.temas.filter((t) => t && t.nome) : []; }
+
+function pinta() {
+  const r = dados?.rodada;
+  if (!r) return;
+  const temas = temasDa(r);
+  const explorar = r.modo === 'explorar' || temas.length > 1;
+  const t = aba ? temas.find((x) => x.nome === aba) : null;
+  const alvo = t || r;
+
+  $('titulo').textContent = t ? t.nome : (explorar ? `Exploração · ${temas.length} temas` : (temas[0]?.nome || r.tema || 'Sem tema'));
+  const st = ST.includes(alvo.status) ? alvo.status : 'esperando';
+  $('status').className = 'pill p-' + st; $('status').textContent = st;
+  const agora = $('agora'); agora.textContent = '';
+  const agentes = Array.isArray(dados.agentes) ? dados.agentes : [];
+  if (st === 'buscando') {
+    const ativos = agentes.filter((g) => g.status === 'trabalhando').map((g) => g.passo).filter(Boolean);
+    agora.append('Agora: ', el('b', null, (t ? alvo.passo : null) || ativos.join(' · ') || r.passo || alvo.buscaAtual || 'começando'));
+    if (r.fase) agora.append(' (fase ' + r.fase + ')');
+  }
+  else agora.textContent = alvo.resumo || (st === 'esperando' ? 'Ainda na fila.' : st === 'terminou' ? 'Terminado.' : 'Parou.');
+  const somaAg = agentes.reduce((n, g) => n + (Number(g.paginas) || 0), 0);
+  const teto = Number(alvo.teto) || 0, pag = (!t && agentes.length) ? somaAg : (Number(alvo.paginas) || 0);
+  $('barra').style.width = teto ? Math.min(100, (pag / teto) * 100) + '%' : '0';
+  $('paginas').textContent = teto ? `${pag} de ${teto} páginas` : `${pag} páginas`;
+  $('atualizado').textContent = haQuanto(r.atualizadoEm);
+  const doServ = (dados.buscas || []).filter((x) => x && x.busca && (!t || x.tema === t.nome)).map((x) => x.busca);
+  const buscas = [...new Set([...(t ? (t.buscas || []) : temas.flatMap((x) => x.buscas || [])), ...doServ])];
+  const b = $('buscas'); b.textContent = '';
+  buscas.forEach((q) => b.append(el('span', q === (t || temas.find((x) => x.status === 'buscando'))?.buscaAtual ? 'atual' : '', String(q))));
+  const c = r.criterios;
+  $('crit').textContent = c ? `critérios: até ${num(c.inscritos)} inscritos · vídeo até ${c.dias} dias e > ${Math.round((c.duracaoMinSeg || 180) / 60)} min · ${num(c.views)}+ views · ${c.vezes}× a mediana · canal até ${c.canalDias} dias · ${(c.idiomas || [c.idioma || 'en']).join(', ')}` : '';
+  const sv = $('salvo'); sv.textContent = ''; sv.hidden = !dados.temResultado;
+  if (dados.temResultado) {
+    const a = el('a', 'ext', 'resultado.json'); a.href = '/api/resultado/' + encodeURIComponent(dados.id); a.target = '_blank'; a.rel = 'noopener';
+    sv.append('Resultado salvo: ', a, ' · ' + (dados.pastaRelativa || ''));
+  }
+  const av = $('aviso'); const parada = alvo.parada || r.parada; av.hidden = !parada; av.textContent = parada ? 'Parou: ' + parada : '';
+
+  // Faixa dos agentes: um cartão por agente, com papel, estado, passo e páginas.
+  const fa = $('agentes'); fa.textContent = ''; fa.hidden = !agentes.length;
+  agentes.forEach((g) => {
+    const box = el('div', 'agente');
+    const topo = el('div', 'topo');
+    const papel = el('span', 'papel', PAPEL[g.papel] || g.papel || 'agente'); papel.append(el('small', null, g.id || ''));
+    const gs = ['trabalhando', 'terminou', 'parou'].includes(g.status) ? g.status : 'esperando';
+    topo.append(papel, el('span', 'pill p-' + gs, gs));
+    const passo = el('div', 'passo', g.status === 'trabalhando' ? (g.passo || '') : (g.resumo || g.parada || g.passo || ''));
+    passo.title = passo.textContent;
+    box.append(topo, passo, el('div', 'pg', `${Number(g.paginas) || 0}${g.teto ? ' de ' + g.teto : ''} páginas${g.tema ? ' · ' + g.tema : ''}`));
+    fa.append(box);
+  });
+
+  // Abas: Todos + uma por tema.
+  const canais = dados.canais || [];
+  const abas = $('abas'); abas.textContent = ''; abas.hidden = !explorar;
+  const botao = (nome, rotulo, lista, vivo) => {
+    const bt = el('button', vivo ? 'vivo' : ''); bt.type = 'button'; bt.setAttribute('role', 'tab');
+    bt.setAttribute('aria-selected', String(aba === nome));
+    bt.append(rotulo);
+    const nOut = lista.filter((x) => x.resultado === 'outlier').length;
+    bt.append(el('span', 'n' + (nOut ? ' tem' : ''), nOut ? `${nOut} out · ${lista.length}` : String(lista.length)));
+    bt.addEventListener('click', () => { aba = nome; pinta(); });
+    abas.append(bt);
+  };
+  botao('', 'Todos', canais, false);
+  temas.forEach((x) => botao(x.nome, x.nome, canais.filter((c) => c.tema === x.nome), x.status === 'buscando'));
+
+  const daAba = aba ? canais.filter((c) => c.tema === aba) : canais;
+  const cands = Array.isArray(dados.candidatos) ? dados.candidatos : [];
+  const hDe = (x) => handleDe(x.link) || String(x.handle || '').replace(/^@/, '').toLowerCase();
+  const origemDe = new Map(cands.map((x) => [hDe(x), x.origem]));
+  const lidos = new Set(canais.map((c) => handleDe(c.link)));
+  const fila = cands.filter((x) => !lidos.has(hDe(x)) && (!aba || x.tema === aba))
+    .map((x) => ({ ...x, link: x.link || (x.handle ? 'https://www.youtube.com/@' + String(x.handle).replace(/^@/, '') : null),
+      resultado: x.triagem ? 'descartado' : 'fila', fechada: r.status === 'terminou' || r.status === 'parou', motivo: x.triagem ? 'triagem: ' + x.triagem : (x.inspiradoPor ? 'inspirado em: ' + x.inspiradoPor : '') }));
+  const crit = r.criterios || {};
+  const perfis = dados.perfis && typeof dados.perfis === 'object' ? dados.perfis : {};
+  const perfilDe = (link) => perfis[handleDe(link)] || null;
+  $('bastidor-rot').textContent = `Buscas, critérios e agentes · ${buscas.length} buscas${agentes.length ? ' · ' + agentes.length + ' agentes' : ''}`;
+  const grade = $('linhas'); grade.textContent = '';
+  const chip = (nums, cls, rot, val) => { const x = el('span', 'chip ' + cls); x.append(el('i', null, rot), el('b', null, val)); nums.append(x); };
+  // Tags do perfil: assunto, formato, idioma e quão fácil é modelar.
+  const tagsDe = (p, corpo, curto) => {
+    if (!p) return;
+    const tg = el('div', 'tags');
+    const add = (cls, txt, dica) => { if (!txt) return; const s = el('span', 'tag ' + cls, txt); s.title = dica || txt; tg.append(s); };
+    add('assunto', p.assunto, 'Assunto do canal');
+    if (!curto) add('', p.formato, 'Formato dos vídeos');
+    add('idioma', p.idioma, 'Idioma falado');
+    if (nivelFacil(p) != null) add(classeFacil(p), 'modelar: ' + p.facilidade, p.porque || 'Quão fácil é usar como referência');
+    if (tg.childNodes.length) corpo.append(tg);
+  };
+  const tagDe = (c, corpo) => {
+    const org = ORIGEM[c.origem || origemDe.get(handleDe(c.link))];
+    if ((explorar && !aba && c.tema) || org) {
+      const tg = el('div', 'tema-tag', explorar && !aba && c.tema ? c.tema : '');
+      if (org) tg.append(el('span', 'origem', org));
+      corpo.append(tg);
+    }
+  };
+
+  // Vídeos: todos os longos lidos em cada canal, com o salto sobre a mediana dos outros do mesmo canal.
+  const videos = [];
+  daAba.forEach((c) => {
+    const vs = Array.isArray(c.videos) && c.videos.length ? c.videos : (c.titulo ? [{ titulo: c.titulo, linkVideo: c.linkVideo, views: c.views, idade: c.idade }] : []);
+    const nums = vs.map((v) => v.views).filter((v) => typeof v === 'number');
+    vs.forEach((v, i) => {
+      const lv = v.linkVideo || (v.titulo && v.titulo === c.titulo ? c.linkVideo : null) || (c.outros || []).find((o) => o.titulo === v.titulo)?.linkVideo || null;
+      const outros = vs.filter((_, j) => j !== i).map((x) => x.views).filter((x) => typeof x === 'number');
+      const med = mediana(outros);
+      videos.push({ ...v, linkVideo: lv, canal: c.nome, linkCanal: c.link, tema: c.tema, origem: c.origem, resCanal: c.resultado, idadeCanal: c.idadeCanal,
+        inscritos: c.inscritos, mediana: med, vezes: med ? +(v.views / med).toFixed(1) : null, dias: diasDe(v.idade) });
+    });
+  });
+  fila.filter((x) => x.resultado === 'fila').forEach((x) => videos.push({ titulo: x.titulo, linkVideo: x.linkVideo, views: x.views, idade: x.idade, duracao: x.duracao,
+    canal: x.nome, linkCanal: x.link, tema: x.tema, origem: x.origem, resCanal: 'fila', dias: diasDe(x.idade), vezes: null, mediana: null }));
+  videos.forEach((v) => { v.perfil = perfilDe(v.linkCanal); });
+  $('nv-canais').textContent = daAba.length + fila.length; $('nv-videos').textContent = videos.length;
+  const canalNovo = (d) => { const n = diasDe(d); return n != null && n <= (crit.canalDias || 60) && !/ou mais/.test(String(d)); };
+  const facilOk = (p) => !soFacil || nivelFacil(p) === 0;
+
+  // Filtros com o número de cada um: o bloco clicado é o filtro.
+  const okV = { '': () => true, outlier: (v) => (v.vezes || 0) >= (crit.vezes || 10), recente: (v) => v.dias != null && v.dias <= (crit.dias || 30),
+    views: (v) => (v.views || 0) >= (crit.views || 100000), novo: (v) => canalNovo(v.idadeCanal) };
+  const todosCanais = [...daAba, ...fila].map((c) => ({ ...c, perfil: perfilDe(c.link) }));
+  const okC = (f) => (c) => !f || c.resultado === f;
+  const baseV = videos.filter((v) => facilOk(v.perfil)), baseC = todosCanais.filter((c) => facilOk(c.perfil));
+  const fb = $('filtro'); fb.textContent = '';
+  FILTROS[visao].forEach(([v, nome, dica]) => {
+    const n = visao === 'videos' ? baseV.filter(okV[v] || (() => true)).length : baseC.filter(okC(v)).length;
+    const b = el('button', 'f-' + (v || 'todos')); b.type = 'button'; b.dataset.f = v; b.setAttribute('aria-pressed', String(v === filtro));
+    b.append(el('b', null, String(n)), el('span', null, nome), el('small', null, dica(crit)));
+    fb.append(b);
+  });
+  const temPerfil = Object.keys(perfis).length > 0;
+  $('so-facil').closest('.troca').hidden = !temPerfil;
+
+  let lista;
+  if (visao === 'videos') {
+    const ord = { '': (a, b) => (b.vezes || 0) - (a.vezes || 0) || (b.views || 0) - (a.views || 0), views: (a, b) => (b.views || 0) - (a.views || 0),
+      idade: (a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9) || (b.views || 0) - (a.views || 0) }[ordem] || (() => 0);
+    lista = baseV.filter(okV[filtro] || (() => true)).sort(ord);
+    lista.forEach((v) => {
+      const salto = (v.vezes || 0) >= (crit.vezes || 10);
+      const card = el('article', 'card' + (salto ? ' v-salto' : ''));
+      const th = capa(v.linkVideo, 'thumb');
+      if (!idDoVideo(v.linkVideo)) th.append(el('span', 'sem', 'sem link do vídeo'));
+      const rc = v.resCanal === 'fila' ? 'fila' : RES.includes(v.resCanal) ? v.resCanal : 'descartado';
+      th.append(el('span', 'pill p-' + rc, rc === 'fila' ? 'canal na fila' : 'canal ' + rc));
+      if (v.vezes != null) th.append(el('span', 'x', num(v.vezes) + '×'));
+      if (v.duracao) th.append(el('span', 'dur', durTxt(v.duracao)));
+      card.append(th);
+      const corpo = el('div', 'corpo'); tagDe(v, corpo);
+      const t = el('div', 'vid'); t.append(link(v.titulo || '?', v.linkVideo)); t.title = v.titulo || ''; corpo.append(t);
+      const can = el('div', 'can'); can.append(link(v.canal || '?', v.linkCanal));
+      if (v.inscritos != null) can.append(' · ' + num(v.inscritos) + ' inscritos');
+      corpo.append(can);
+      tagsDe(v.perfil, corpo, true);
+      const st = el('div', 'stats');
+      const s = (rot, val) => { if (val == null || val === '') return; const x = el('span'); x.append(el('b', null, val), ' ' + rot); st.append(x); };
+      s('views', v.views != null ? num(v.views) : null);
+      s('de mediana no canal', v.mediana != null ? num(v.mediana) : null);
+      if (v.idade != null && v.idade !== '') st.append(el('span', null, 'vídeo ' + ptIdade(v.idade)));
+      if (v.idadeCanal) st.append(el('span', null, 'canal ' + ptIdade(v.idadeCanal).replace(/^há /, 'de ')));
+      if (st.childNodes.length) corpo.append(st);
+      card.append(corpo); grade.append(card);
+    });
+    $('vazio').textContent = 'Nenhum vídeo com esse filtro.';
+  } else {
+    const ordemRes = { outlier: 0, quase: 1, anda: 2, descartado: 3 };
+    const maiorDe = (c) => Math.max(c.views || 0, ...(c.videos || []).map((v) => v.views || 0));
+    const porRes = (a, b) => (ordemRes[a.resultado] ?? 4) - (ordemRes[b.resultado] ?? 4) || (Number(b.vezes) || 0) - (Number(a.vezes) || 0) || (Number(b.views) || 0) - (Number(a.views) || 0);
+    const ord = { '': porRes, facil: (a, b) => (nivelFacil(a.perfil) ?? 9) - (nivelFacil(b.perfil) ?? 9) || porRes(a, b),
+      maior: (a, b) => maiorDe(b) - maiorDe(a), mediana: (a, b) => (b.mediana || 0) - (a.mediana || 0),
+      idade: (a, b) => (diasDe(a.idadeCanal) ?? 1e9) - (diasDe(b.idadeCanal) ?? 1e9), inscritos: (a, b) => (a.inscritos ?? 1e12) - (b.inscritos ?? 1e12) }[ordem];
+    lista = baseC.filter(okC(filtro)).sort(ord);
+    lista.forEach((c) => {
+      const chave = (c.tema || '') + '|' + (c.link || c.nome) + (c.resultado === 'fila' ? '|f' : '');
+      const res = c.resultado === 'fila' ? 'fila' : RES.includes(c.resultado) ? c.resultado : 'descartado';
+      const card = el('article', 'card canal r-' + res);
+      if (vistos && !vistos.has(chave)) card.classList.add('novo');
+      card.append(el('div', 'faixa'));
+      const corpo = el('div', 'corpo'); tagDe(c, corpo);
+      const topo = el('div', 'canal-topo');
+      const nome = el('span', 'nome'); nome.append(link(c.nome || c.handle || '?', c.link)); nome.title = c.nome || '';
+      topo.append(nome, el('span', 'pill p-' + res, res === 'fila' ? (c.fechada ? 'não lido' : 'na fila') : res));
+      corpo.append(topo);
+      tagsDe(c.perfil, corpo, false);
+      // Capas: os 4 vídeos mais vistos que têm link (o melhor primeiro, com o salto).
+      const comLink = [...(Array.isArray(c.videos) ? c.videos : [])].filter((v) => idDoVideo(v.linkVideo));
+      if (c.linkVideo && !comLink.some((v) => v.linkVideo === c.linkVideo)) comLink.push({ titulo: c.titulo, linkVideo: c.linkVideo, views: c.views });
+      comLink.sort((a, b) => (b.views || 0) - (a.views || 0));
+      if (comLink.length) {
+        const mini = el('div', 'mini');
+        comLink.slice(0, 4).forEach((v) => { const m = capa(v.linkVideo, v.linkVideo === c.linkVideo ? 'top' : ''); m.title = `${v.titulo || ''} · ${num(v.views)} views`; m.append(el('b', null, num(v.views))); mini.append(m); });
+        corpo.append(mini);
+      }
+      if (c.titulo) {
+        const d = el('div', 'destaque');
+        if (c.vezes != null) d.append(el('span', 'x2', num(c.vezes) + '×'));
+        d.append(el('span', 'v2', [c.views != null ? num(c.views) + ' views' : '', c.idade != null && c.idade !== '' ? ptIdade(c.idade) : ''].filter(Boolean).join(' · ')));
+        corpo.append(d);
+        const v = el('div', 'vid'); v.append(link(c.titulo, c.linkVideo)); v.title = c.titulo; corpo.append(v);
+      }
+      const st = el('div', 'stats');
+      const s = (rot, val) => { if (val == null || val === '') return; const x = el('span'); x.append(el('b', null, val), ' ' + rot); st.append(x); };
+      s('inscritos', c.inscritos != null ? num(c.inscritos) : null);
+      if (c.idadeCanal) st.append(el('span', null, 'canal ' + ptIdade(c.idadeCanal).replace(/^há /, 'de ')));
+      s('mediana', c.mediana != null ? num(c.mediana) : null);
+      s('vídeos longos', Array.isArray(c.videos) && c.videos.length ? String(c.videos.length) : null);
+      if (st.childNodes.length) corpo.append(st);
+      const aviso = confere(c); if (aviso) corpo.append(el('span', 'confere', aviso));
+      if (c.perfil?.porque) corpo.append(el('div', 'porque', c.perfil.porque));
+      if (res === 'fila' && c.fechada && !c.motivo) c.motivo = 'Ficou fora do teto de canais desta rodada.';
+      if (c.motivo) { const m = el('div', 'mot', c.motivo); m.title = c.motivo; corpo.append(m); }
+      if (seguro(c.link)) { const a = link('Abrir canal', c.link); a.className = 'abrir ext'; corpo.append(a); }
+      card.append(corpo); grade.append(card);
+    });
+    $('vazio').textContent = 'Nenhum canal com esse filtro. Zero outliers também é resultado.';
+  }
+  $('vazio').hidden = lista.length > 0;
+  vistos = new Set([...canais.map((c) => (c.tema || '') + '|' + (c.link || c.nome)), ...fila.map((c) => (c.tema || '') + '|' + (c.link || c.nome) + '|f')]);
+}
+
+async function busca(caminho) {
+  const r = await fetch(caminho, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function atualiza() {
+  try {
+    rodadas = await busca('/api/rodadas');
+    const sel = $('rodada'), antes = atual;
+    sel.textContent = '';
+    if (!rodadas.length) { sel.append(new Option('Esperando a primeira rodada', '')); return; }
+    rodadas.forEach((r) => sel.append(new Option(`${(r.temas || []).join(', ') || r.id} · ${String(r.inicio || '').slice(0, 16).replace('T', ' ')}`, r.id)));
+    if (!rodadas.some((r) => r.id === atual)) { atual = rodadas[0].id; aba = ''; vistos = null; }
+    sel.value = atual;
+    const d = await busca('/api/rodada/' + encodeURIComponent(atual));
+    if (atual !== antes) vistos = null;
+    const assinatura = JSON.stringify(d);
+    $('aviso').hidden = true;
+    if (assinatura === ultima) { $('atualizado').textContent = haQuanto(d.rodada?.atualizadoEm); return; }
+    ultima = assinatura; dados = d;
+    pinta();
+  } catch {
+    const av = $('aviso'); av.hidden = false; av.textContent = 'Não deu para ler o servidor agora. A página tenta de novo sozinha.';
+  }
+}
+
+$('rodada').addEventListener('change', (ev) => { atual = ev.target.value; aba = ''; vistos = null; atualiza(); });
+$('filtro').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  filtro = b.dataset.f; if (dados) pinta();
+});
+$('so-facil').addEventListener('change', (ev) => { soFacil = ev.target.checked; lembra('facil', soFacil ? '1' : '0'); if (dados) pinta(); });
+$('visao').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b || b.dataset.v === visao) return;
+  visao = b.dataset.v; lembra('visao', visao); filtro = ''; ordem = ''; montaControles(); if (dados) pinta();
+});
+$('ordem').addEventListener('change', (ev) => { ordem = ev.target.value; if (dados) pinta(); });
+montaControles();
+atualiza();
+setInterval(atualiza, 3000);
+</script>
+</body>
+</html>

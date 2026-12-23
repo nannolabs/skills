@@ -1,0 +1,15 @@
+{
+  "titulo": "Roteiro para YouTube",
+  "descricao": "Roteiro de vídeo longo para YouTube, começando pela intro (3 versões) e depois bloco a bloco, com a duração conferida.",
+  "versao": "1.0",
+  "selos": [
+    "experimental"
+  ],
+  "versoes": [
+    {
+      "versao": "1.0",
+      "data": "2026-11-25",
+      "mudanca": "Primeira versão na Biblioteca."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "titulo": "Estudo de referências",
+  "descricao": "Tira o padrão dos vídeos que você usa de referência e entrega modelos de roteiro e guia de edição. Pede Claude Code.",
+  "versao": "1.0",
+  "selos": [
+    "recomendada"
+  ],
+  "versoes": [
+    {
+      "versao": "1.0",
+      "data": "2026-11-28",
+      "mudanca": "Primeira versão na Biblioteca."
+    }
+  ]
+}

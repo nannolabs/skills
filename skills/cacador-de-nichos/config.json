@@ -1,0 +1,228 @@
+{
+  "_leia": "Padrões da skill /cacador-de-nichos. A equipe pode mudar aqui; quem roda também pode trocar na hora com --inscritos, --dias, --views, --vezes, --canal-dias, --duracao-min, --canais, --idioma, --teto, --verificadores, --sem-fundo e --simples. Os critérios partiram do CRITERIOS_PADRAO de src/lib/outliers.ts; inscritos subiu para 100 mil (só corta canal grande) depois do benchmark de 28/11. motor: ytdlp (padrão, coletor.py) ou navegador (os papéis no navegador do app; flag --navegador).",
+  "motor": "ytdlp",
+  "criterios": {
+    "inscritos": 100000,
+    "dias": 30,
+    "views": 100000,
+    "vezes": 10,
+    "duracaoMinSeg": 180,
+    "comparar": 30,
+    "canalDias": 60,
+    "andaMediana": 5000,
+    "andaVideo": 20000
+  },
+  "canais": {
+    "_leia": "Quantos canais verificar por rodada. A skill pergunta (com opcoes; padrao vem primeiro) se não vier --canais N. parteFundo: fração do total guardada para o aprofundador (sem alvo, vira mais uma leva do batedor). paginasPorCanalNaBusca: páginas de busca lidas por canal que se quer na fila (uma página rende uns 2 candidatos e a triagem tira parte). porVerificador: canais por agente verificador. paginasPorBatedor: páginas que cabem num batedor ou aprofundador antes de dividir em vários. Com o motor ytdlp, uma busca é 1 página e um canal é 1 página (2 quando a aba tem 30 vídeos e precisa ler mais).",
+    "padrao": 50,
+    "opcoes": [
+      50,
+      100,
+      500
+    ],
+    "parteFundo": 0.3,
+    "paginasPorCanalNaBusca": 0.5,
+    "porVerificador": 15,
+    "paginasPorBatedor": 20,
+    "semParar": {
+      "_leia": "Opção \"Sem parar\" da pergunta de quantos canais: roda levas de leva canais, uma atrás da outra, até o YouTube frear (código 3), levasSemNovo levas seguidas sem canal novo ou a pessoa pedir para parar.",
+      "leva": 100,
+      "levasSemNovo": 2
+    }
+  },
+  "idiomas": {
+    "_leia": "Na primeira rodada a skill pergunta em que idiomas buscar e grava a resposta em <painel.pasta>/_preferencias.json (fora do git, de cada pessoa). Nas próximas não pergunta. --idioma en,es troca só numa rodada; --idioma perguntar pergunta de novo e grava. As opções da pergunta: \"Inglês + outros idiomas\" (recomendada, grava todos: metade das buscas em inglês, uma cada em espanhol, português, hindi e francês, e aceita canal de qualquer língua), \"Só inglês\" e o 2º e 3º de sugeridos; os outros de sugeridos vão no texto da pergunta para digitar.",
+    "sugeridos": [
+      {
+        "codigo": "en",
+        "nome": "Inglês"
+      },
+      {
+        "codigo": "es",
+        "nome": "Espanhol"
+      },
+      {
+        "codigo": "pt",
+        "nome": "Português"
+      },
+      {
+        "codigo": "hi",
+        "nome": "Hindi"
+      },
+      {
+        "codigo": "fr",
+        "nome": "Francês"
+      },
+      {
+        "codigo": "de",
+        "nome": "Alemão"
+      },
+      {
+        "codigo": "ar",
+        "nome": "Árabe"
+      },
+      {
+        "codigo": "ja",
+        "nome": "Japonês"
+      },
+      {
+        "codigo": "ko",
+        "nome": "Coreano"
+      }
+    ]
+  },
+  "agentes": {
+    "_leia": "amplo: máximo de batedores (e aprofundadores) ao mesmo tempo, quando a rodada é grande. canal: máximo de verificadores ao mesmo tempo; até paraleloAcima canais na fila, um só (cada agente a mais custa ~90 mil tokens só de arrancar). fundo: se a fase que aprofunda no gancho do que deu outlier ou quase pode rodar; quem roda escolhe na primeira vez (a resposta fica em _preferencias.json) e a skill oferece desligar quando ela não rende num tema e religar em outro tema. simples: true usa o papel papeis/simples.md (um agente só) (que usa --teto em páginas, não --canais).",
+    "amplo": 3,
+    "canal": 3,
+    "paraleloAcima": 15,
+    "fundo": true,
+    "simples": false
+  },
+  "tetos": {
+    "foco": {
+      "buscas": 5,
+      "paginasPorBusca": 10,
+      "paginas": 40
+    },
+    "explorar": {
+      "buscasPorTema": 2,
+      "paginasPorTema": 12,
+      "paginas": 72,
+      "temasMax": 6
+    },
+    "canal": {
+      "paginasPorCanal": 2
+    },
+    "fundo": {
+      "buscasPorAlvo": 2,
+      "alvosAnteriores": 4,
+      "diasAnteriores": 14
+    }
+  },
+  "painel": {
+    "porta": 4377,
+    "pasta": "resultados-outliers/cacador-de-nichos"
+  },
+  "nichos": [
+    {
+      "nicho": "viagem",
+      "busca": "hidden places travel documentary"
+    },
+    {
+      "nicho": "tecnologia",
+      "busca": "how this technology actually works"
+    },
+    {
+      "nicho": "saude",
+      "busca": "what happens to your body when you"
+    },
+    {
+      "nicho": "fitness",
+      "busca": "body transformation in 30 days"
+    },
+    {
+      "nicho": "jogos",
+      "busca": "video game history documentary"
+    },
+    {
+      "nicho": "imoveis",
+      "busca": "tiny house tour"
+    },
+    {
+      "nicho": "estilo-de-vida",
+      "busca": "slow living day in my life"
+    },
+    {
+      "nicho": "agricultura-e-jardinagem",
+      "busca": "homestead garden from scratch"
+    },
+    {
+      "nicho": "comida-e-bebida",
+      "busca": "the history of the food we eat"
+    },
+    {
+      "nicho": "beleza-e-moda",
+      "busca": "fashion history explained"
+    },
+    {
+      "nicho": "cultura-e-entretenimento",
+      "busca": "movie ending explained"
+    },
+    {
+      "nicho": "ao-ar-livre",
+      "busca": "solo camping in heavy rain"
+    },
+    {
+      "nicho": "design-grafico",
+      "busca": "logo design process explained"
+    },
+    {
+      "nicho": "artesanato-e-costura",
+      "busca": "sewing project from start to finish"
+    },
+    {
+      "nicho": "religiao-e-espiritualidade",
+      "busca": "mythology stories explained"
+    },
+    {
+      "nicho": "arte",
+      "busca": "art history explained"
+    },
+    {
+      "nicho": "relacionamentos",
+      "busca": "psychology of relationships explained"
+    },
+    {
+      "nicho": "casa-e-faca-voce-mesmo",
+      "busca": "abandoned house renovation"
+    },
+    {
+      "nicho": "musica",
+      "busca": "the story behind the song"
+    },
+    {
+      "nicho": "fotografia-e-videografia",
+      "busca": "cinematic video tutorial for beginners"
+    },
+    {
+      "nicho": "automoveis",
+      "busca": "car restoration from start to finish"
+    },
+    {
+      "nicho": "automobilismo",
+      "busca": "formula 1 history explained"
+    },
+    {
+      "nicho": "noticias-e-politica",
+      "busca": "geopolitics explained"
+    },
+    {
+      "nicho": "educacao-esportiva",
+      "busca": "football tactics explained"
+    },
+    {
+      "nicho": "comentarios-esportivos",
+      "busca": "greatest sports moments documentary"
+    },
+    {
+      "nicho": "carreiras",
+      "busca": "jobs that will disappear because of ai"
+    }
+  ],
+  "fontesDeTendencia": [
+    {
+      "nome": "Google Trends: em alta nos EUA, 7 dias",
+      "url": "https://trends.google.com/trending?geo=US&hours=168&hl=en-US",
+      "nota": "Muito esporte, notícia e compra. Use só o que vira tema de vídeo longo (história, mistério, explicação), nunca o fato do dia."
+    },
+    {
+      "nome": "Rodadas anteriores",
+      "nota": "Quase e outliers das pastas em resultados-outliers/cacador-de-nichos: um tema que deu quase merece outra rodada com outro ângulo."
+    },
+    {
+      "nome": "Nichos da Biblioteca",
+      "nota": "A lista nichos acima, uma busca em inglês por nicho."
+    }
+  ]
+}

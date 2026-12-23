@@ -1,0 +1,30 @@
+{
+  "titulo": "Caçador de Nichos",
+  "descricao": "Acha canais novos com vídeos que estouraram no YouTube e mostra tudo num painel no seu computador. Pede Claude Code.",
+  "versao": "1.3",
+  "selos": [
+    "experimental"
+  ],
+  "versoes": [
+    {
+      "versao": "1.3",
+      "data": "2026-12-23",
+      "mudanca": "Volta a ler os inscritos dos canais, depois de uma mudança no YouTube."
+    },
+    {
+      "versao": "1.2",
+      "data": "2026-12-14",
+      "mudanca": "Novo nome: Caçador de Nichos. O comando agora é /cacador-de-nichos."
+    },
+    {
+      "versao": "1.1",
+      "data": "2026-11-29",
+      "mudanca": "Sem limite fixo de páginas por dia e nova opção Sem parar (levas até o YouTube frear). A parada por bloqueio continua."
+    },
+    {
+      "versao": "1.0",
+      "data": "2026-11-28",
+      "mudanca": "Primeira versão na Biblioteca."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "titulo": "Roteiro de vídeo",
+  "descricao": "Roteiro de qualquer vídeo, curto ou longo (Reels, TikTok, Shorts, YouTube, aula): gancho, blocos com tempo e CTA, no nível de quem vai gravar.",
+  "versao": "1.0",
+  "selos": [
+    "recomendada"
+  ],
+  "versoes": [
+    {
+      "versao": "1.0",
+      "data": "2026-11-25",
+      "mudanca": "Primeira versão na Biblioteca."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "nannolabs",
+  "description": "Skills da comunidade Nannolabs.",
+  "owner": {
+    "name": "Nannolabs"
+  },
+  "plugins": [
+    {
+      "name": "cacador-de-nichos",
+      "source": "./skills/cacador-de-nichos",
+      "description": "Acha canais novos com vídeos que estouraram no YouTube e mostra tudo num painel no seu computador. Pede Claude Code.",
+      "version": "1.3.0"
+    },
+    {
+      "name": "edicao-de-voz",
+      "source": "./skills/edicao-de-voz",
+      "description": "Limpa a gravação da sua voz: escolhe o melhor take, corta erros e silêncios e acerta o som. Pede Claude Code ou Codex.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "estudo-de-referencias",
+      "source": "./skills/estudo-de-referencias",
+      "description": "Tira o padrão dos vídeos que você usa de referência e entrega modelos de roteiro e guia de edição. Pede Claude Code.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "outliers-youtube-nannolabs",
+      "source": "./skills/outliers-youtube-nannolabs",
+      "description": "Acha vídeos recentes que estouraram em canais pequenos, no tema e no idioma que você pedir. Pede Claude Code ou Codex.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "processo-de-edicao",
+      "source": "./skills/processo-de-edicao",
+      "description": "Conduz a edição do começo ao fim, uma etapa por vez, com a sua aprovação em cada uma. Pede Claude Code ou Codex.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "roteiro-youtube-nannolabs",
+      "source": "./skills/roteiro-youtube-nannolabs",
+      "description": "Roteiro de vídeo longo para YouTube, começando pela intro (3 versões) e depois bloco a bloco, com a duração conferida.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "video-roteiro-base-nannolabs",
+      "source": "./skills/video-roteiro-base-nannolabs",
+      "description": "Roteiro de qualquer vídeo, curto ou longo (Reels, TikTok, Shorts, YouTube, aula): gancho, blocos com tempo e CTA, no nível de quem vai gravar.",
+      "version": "1.0.0"
+    }
+  ]
+}
