@@ -36,6 +36,28 @@ if (erros.length) {
   console.error(erros.join('\n'))
   process.exit(1)
 }
+// Tudo num arquivo só, que a plataforma lê para atualizar a Biblioteca.
+const arquivos = (pasta, dentro = '') =>
+  readdirSync(`${pasta}/${dentro}`, { withFileTypes: true }).flatMap((e) => {
+    const caminho = dentro + e.name
+    if (e.name.startsWith('.') || e.name === '__pycache__') return []
+    return e.isDirectory() ? arquivos(pasta, `${caminho}/`) : [caminho]
+  })
+const texto = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
+const catalogo = readdirSync('skills').map((nome) => {
+  const pasta = `skills/${nome}`
+  return {
+    pasta: nome,
+    ...ler(`${pasta}/nannolabs.json`),
+    conteudo: texto(`${pasta}/SKILL.md`),
+    arquivos: arquivos(pasta)
+      .filter((c) => c !== 'SKILL.md' && c !== 'nannolabs.json')
+      .sort()
+      .map((caminho) => ({ caminho, conteudo: texto(`${pasta}/${caminho}`) })),
+  }
+})
+writeFileSync('catalogo.json', JSON.stringify({ skills: catalogo }) + '\n')
+
 mkdirSync('.claude-plugin', { recursive: true })
 writeFileSync(
   '.claude-plugin/marketplace.json',

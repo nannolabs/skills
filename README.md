@@ -26,7 +26,7 @@ Ainda não testado. Pelo conector da Nannolabs (MCP), sem instalar nada: "use a 
 
 1. Mude os arquivos da skill.
 2. No `nannolabs.json`, suba `versao` (X quando muda o que a skill faz, Y quando só corrige) e ponha a entrada nova no começo de `versoes`.
-3. Rode `node montar.mjs`. Ele atualiza o catálogo e recusa mudança sem versão nova.
+3. Rode `node montar.mjs`. Ele atualiza o catálogo do Claude Code e o `catalogo.json` (que a plataforma lê), e recusa mudança sem versão nova. Depois do push, a Biblioteca recebe a versão na rodada seguinte, em até meia hora. Skill nova entra despublicada, para a equipe conferir.
 
 ## Skills de terceiros
 
