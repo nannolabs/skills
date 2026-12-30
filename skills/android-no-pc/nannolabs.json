@@ -1,0 +1,15 @@
+{
+  "titulo": "Android no PC",
+  "descricao": "Use um celular Android virtual no Windows para abrir apps, tirar prints e enviar fotos e vídeos à galeria. Prepare um story no Instagram e confira a prévia antes de publicar. Requer Python 3 e Java 17 ou superior.",
+  "versao": "1.0",
+  "selos": [
+    "experimental"
+  ],
+  "versoes": [
+    {
+      "versao": "1.0",
+      "data": "2026-12-30",
+      "mudanca": "Primeira versão para Windows com instalação guiada, controle do emulador e prévia de stories."
+    }
+  ]
+}

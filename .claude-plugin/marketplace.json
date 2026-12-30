@@ -6,6 +6,12 @@
   },
   "plugins": [
     {
+      "name": "android-no-pc",
+      "source": "./skills/android-no-pc",
+      "description": "Use um celular Android virtual no Windows para abrir apps, tirar prints e enviar fotos e vídeos à galeria. Prepare um story no Instagram e confira a prévia antes de publicar. Requer Python 3 e Java 17 ou superior.",
+      "version": "1.0.0"
+    },
+    {
       "name": "cacador-de-nichos",
       "source": "./skills/cacador-de-nichos",
       "description": "Acha canais novos com vídeos que estouraram no YouTube e mostra tudo num painel no seu computador. Pede Claude Code.",
